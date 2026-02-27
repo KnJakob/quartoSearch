@@ -2,8 +2,16 @@ from Game import Game
 from AI import MinimaxAI
 
 
-def piece_id_to_bits(piece_id):
-    return format(piece_id, "04b")
+def piece_id_to_display(game, piece_id):
+    piece = game.get_piece(piece_id)
+    return f"{piece.visual_token()} (index={piece_id}, bits={piece.bit_code()})"
+
+
+def print_available_piece_choices(game):
+    print("Verfuegbare Figuren:")
+    for piece_id in sorted(game.remaining_piece_ids):
+        piece = game.get_piece(piece_id)
+        print(f"({piece_id:2d}): {piece.visual_token()} -> {piece.description()}")
 
 
 def choose_starting_player():
@@ -18,19 +26,17 @@ def choose_starting_player():
 
 
 def prompt_piece_choice(game):
-    """Liest eine Figur im Format 0000-1111 ein und validiert sie."""
+    """Liest einen Figuren-Index (0-15) ein und validiert ihn."""
     while True:
-        available = ", ".join(
-            piece_id_to_bits(pid) for pid in sorted(game.remaining_piece_ids)
-        )
-        print(f"Verfuegbare Figuren: {available}")
-        raw = input("Waehle eine Figur fuer den Gegner (0000-1111): ").strip()
+        print_available_piece_choices(game)
+        raw = input("Waehle den Figuren-Index fuer den Gegner (0-15): ").strip()
 
-        if len(raw) != 4 or any(ch not in "01" for ch in raw):
-            print("Ungueltiges Format. Bitte genau 4 Bits eingeben, z.B. 0101.")
+        try:
+            piece_id = int(raw)
+        except ValueError:
+            print("Ungueltige Eingabe. Bitte einen Index von 0 bis 15 eingeben.")
             continue
 
-        piece_id = int(raw, 2)
         if piece_id not in game.remaining_piece_ids:
             print("Diese Figur ist nicht mehr verfuegbar.")
             continue
@@ -42,7 +48,7 @@ def prompt_position_choice(game, forced_piece_id):
     """Liest eine Position fuer das erzwungene Piece ein."""
     while True:
         raw = input(
-            f"Setze Figur {piece_id_to_bits(forced_piece_id)} auf Position 'zeile spalte' (0-3): "
+            f"Setze Figur {piece_id_to_display(game, forced_piece_id)} auf Position 'zeile spalte' (0-3): "
         ).strip()
         parts = raw.split()
         if len(parts) != 2:
@@ -83,7 +89,9 @@ def main():
             if game.player_to_move == human_player:
                 piece_id = prompt_piece_choice(game)
                 game.apply_action(piece_id)
-                print(f"Du gibst der KI die Figur {piece_id_to_bits(piece_id)}.")
+                print(
+                    f"Du gibst der KI die Figur {piece_id_to_display(game, piece_id)}."
+                )
             else:
                 piece_id = ai.choose_action(game)
                 if piece_id is None:
@@ -91,7 +99,7 @@ def main():
                     break
                 game.apply_action(piece_id)
                 print(
-                    f"KI gibt dir die Figur {piece_id_to_bits(piece_id)} "
+                    f"KI gibt dir die Figur {piece_id_to_display(game, piece_id)} "
                     f"(nodes={ai.nodes_evaluated}, cache_hits={ai.cache_hits})."
                 )
 
@@ -105,7 +113,7 @@ def main():
                 pos = prompt_position_choice(game, forced_piece_id)
                 game.apply_action(pos)
                 print(
-                    f"Du platzierst {piece_id_to_bits(forced_piece_id)} auf ({pos[0]}, {pos[1]})."
+                    f"Du platzierst {piece_id_to_display(game, forced_piece_id)} auf ({pos[0]}, {pos[1]})."
                 )
             else:
                 pos = ai.choose_action(game)
@@ -114,7 +122,7 @@ def main():
                     break
                 game.apply_action(pos)
                 print(
-                    f"KI platziert {piece_id_to_bits(forced_piece_id)} auf ({pos[0]}, {pos[1]}) "
+                    f"KI platziert {piece_id_to_display(game, forced_piece_id)} auf ({pos[0]}, {pos[1]}) "
                     f"(nodes={ai.nodes_evaluated}, cache_hits={ai.cache_hits})."
                 )
                 game.board.printBoard()

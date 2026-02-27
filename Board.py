@@ -17,15 +17,19 @@ class Board:
     def printBoard(self):
         """Gibt das aktuelle Brett in der Konsole aus."""
         print("\n--- Aktuelles Brett: ---")
-        print("   0   1   2   3")
+        print("     0    1    2    3")
         for i in range(self.SIZE):
-            print(f"{i}  ", end="")
+            row_cells = []
             for j in range(self.SIZE):
                 if self.field[i][j] is None:
-                    print(" . ", end=" ")
+                    cell = ".."
                 else:
-                    print(f"{str(self.field[i][j])} ", end=" ")
-            print()
+                    cell = str(self.field[i][j])
+                row_cells.append(f"[{cell}]")
+            print(f"{i}   " + " ".join(row_cells))
+        print(
+            "Legende: Farbe ueber Textfarbe (hellpink/braun), G/K=Groesse, Symbol=Form+Fuellung"
+        )
         print("---                    ---\n")
 
     def _is_valid_position(self, i, j):

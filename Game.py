@@ -209,7 +209,9 @@ class Game:
         """Gibt alle 16 Pieces übersichtlich aus."""
         print("\n--- Alle verfügbaren Pieces: ---")
         for i, piece in enumerate(self.pieces):
-            print(f"Piece {i:2d}: {str(piece)}")
+            print(
+                f"({i:2d}): {piece.visual_token()} -> {piece.description()} (bits={piece.bit_code()})"
+            )
         print("---                           ---\n")
 
     def printGameState(self):
