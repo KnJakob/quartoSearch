@@ -75,7 +75,7 @@ def main():
 
     game = Game()
     human_player, ai_player = choose_starting_player()
-    ai = MinimaxAI(player_id=ai_player, max_depth=6)
+    ai = MinimaxAI(player_id=ai_player, max_depth=8)
 
     if human_player == 0:
         print("Du beginnst und waehlst die erste Figur fuer die KI.")
@@ -93,14 +93,14 @@ def main():
                     f"Du gibst der KI die Figur {piece_id_to_display(game, piece_id)}."
                 )
             else:
-                piece_id = ai.choose_action(game)
+                piece_id = ai.choose_action(game, time_limit_s=9.5)
                 if piece_id is None:
                     print("KI konnte keine Figur waehlen. Spiel wird beendet.")
                     break
                 game.apply_action(piece_id)
                 print(
                     f"KI gibt dir die Figur {piece_id_to_display(game, piece_id)} "
-                    f"(nodes={ai.nodes_evaluated}, cache_hits={ai.cache_hits})."
+                    f"(nodes={ai.nodes_evaluated}, cache_hits={ai.cache_hits}, depth={ai.last_completed_depth})."
                 )
 
         elif game.phase == Game.PHASE_PLACE:
@@ -116,14 +116,14 @@ def main():
                     f"Du platzierst {piece_id_to_display(game, forced_piece_id)} auf ({pos[0]}, {pos[1]})."
                 )
             else:
-                pos = ai.choose_action(game)
+                pos = ai.choose_action(game, time_limit_s=9.5)
                 if pos is None:
                     print("KI konnte keine Position waehlen. Spiel wird beendet.")
                     break
                 game.apply_action(pos)
                 print(
                     f"KI platziert {piece_id_to_display(game, forced_piece_id)} auf ({pos[0]}, {pos[1]}) "
-                    f"(nodes={ai.nodes_evaluated}, cache_hits={ai.cache_hits})."
+                    f"(nodes={ai.nodes_evaluated}, cache_hits={ai.cache_hits}, depth={ai.last_completed_depth})."
                 )
                 game.board.printBoard()
 
