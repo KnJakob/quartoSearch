@@ -1,5 +1,5 @@
 from Game import Game
-import random
+from AI import MinimaxAI
 
 
 def piece_id_to_bits(piece_id):
@@ -69,6 +69,7 @@ def main():
 
     game = Game()
     human_player, ai_player = choose_starting_player()
+    ai = MinimaxAI(player_id=ai_player, max_depth=6)
 
     if human_player == 0:
         print("Du beginnst und waehlst die erste Figur fuer die KI.")
@@ -84,9 +85,15 @@ def main():
                 game.apply_action(piece_id)
                 print(f"Du gibst der KI die Figur {piece_id_to_bits(piece_id)}.")
             else:
-                piece_id = random.choice(game.legal_actions())
+                piece_id = ai.choose_action(game)
+                if piece_id is None:
+                    print("KI konnte keine Figur waehlen. Spiel wird beendet.")
+                    break
                 game.apply_action(piece_id)
-                print(f"KI gibt dir die Figur {piece_id_to_bits(piece_id)}.")
+                print(
+                    f"KI gibt dir die Figur {piece_id_to_bits(piece_id)} "
+                    f"(nodes={ai.nodes_evaluated}, cache_hits={ai.cache_hits})."
+                )
 
         elif game.phase == Game.PHASE_PLACE:
             forced_piece_id = game.forced_piece_id
@@ -101,10 +108,14 @@ def main():
                     f"Du platzierst {piece_id_to_bits(forced_piece_id)} auf ({pos[0]}, {pos[1]})."
                 )
             else:
-                pos = random.choice(game.legal_actions())
+                pos = ai.choose_action(game)
+                if pos is None:
+                    print("KI konnte keine Position waehlen. Spiel wird beendet.")
+                    break
                 game.apply_action(pos)
                 print(
-                    f"KI platziert {piece_id_to_bits(forced_piece_id)} auf ({pos[0]}, {pos[1]})."
+                    f"KI platziert {piece_id_to_bits(forced_piece_id)} auf ({pos[0]}, {pos[1]}) "
+                    f"(nodes={ai.nodes_evaluated}, cache_hits={ai.cache_hits})."
                 )
                 game.board.printBoard()
 
@@ -124,48 +135,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-
-
-def searchBestMoveGive(game):
-    """Pseudocode
-    if gameover():
-        return gameOverScore()
-
-    if hash(game) in hashtable:
-        retun hashtable[hash(game)]
-
-    bestscore = -1
-    bestpiece = null
-    for piece in pieces:
-        score = searchBestMovePlace(game, piece)
-        if score > bestscore:
-            bestscore = score
-            bestpiece = piece
-
-    return bestPiece
-
-    """
-
-
-def searchBestMovePlace(game, piece):
-    """Pseudocode
-    if gameover():
-        return gameOverScore()
-
-    if hash(game) in hashtable:
-        retun hashtable[hash(game)]
-
-    bestscore = -1
-    bestField = null
-    for empty in board:
-        board.doMove(empty, piece)
-        score = searchBestMoveGive(game)
-        board.undoMove(empty)
-
-        if score > bestscore:
-            bestscore = score
-            bestField = piece
-
-    return bestField
-
-    """

@@ -198,7 +198,7 @@ class Game:
         Kann direkt als Dict-Key genutzt werden.
         """
         return (
-            self.board.to_key(),
+            self.board.canonical_key(),
             tuple(sorted(self.remaining_piece_ids)),
             self.forced_piece_id,
             self.phase,

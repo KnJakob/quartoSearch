@@ -115,5 +115,40 @@ class Board:
         key = []
         for row in self.field:
             for piece in row:
-                key.append(None if piece is None else piece.id)
+                key.append(-1 if piece is None else piece.id)
         return tuple(key)
+
+    def _transform_coords(self, i, j, transform_id):
+        """Koordinatentransformation fuer 8 Brettsymmetrien."""
+        n = self.SIZE
+        if transform_id == 0:  # identity
+            return i, j
+        if transform_id == 1:  # rotate 90
+            return j, n - 1 - i
+        if transform_id == 2:  # rotate 180
+            return n - 1 - i, n - 1 - j
+        if transform_id == 3:  # rotate 270
+            return n - 1 - j, i
+        if transform_id == 4:  # mirror vertical
+            return i, n - 1 - j
+        if transform_id == 5:  # mirror + rotate 90
+            return n - 1 - j, n - 1 - i
+        if transform_id == 6:  # mirror + rotate 180
+            return n - 1 - i, j
+        if transform_id == 7:  # mirror + rotate 270
+            return j, i
+        return i, j
+
+    def canonical_key(self):
+        """Kanonischer Schluessel ueber alle 8 Brettsymmetrien."""
+        n = self.SIZE
+        keys = []
+        for transform_id in range(8):
+            transformed = [-1] * (n * n)
+            for i in range(n):
+                for j in range(n):
+                    ti, tj = self._transform_coords(i, j, transform_id)
+                    piece = self.field[i][j]
+                    transformed[ti * n + tj] = -1 if piece is None else piece.id
+            keys.append(tuple(transformed))
+        return min(keys)
