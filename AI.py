@@ -8,6 +8,8 @@ class MinimaxAI:
     FLAG_EXACT = "EXACT"
     FLAG_LOWER = "LOWER"
     FLAG_UPPER = "UPPER"
+    WIN_SCORE = 10000
+    WIN_THRESHOLD = WIN_SCORE - 100
 
     def __init__(self, player_id, max_depth=7):
         """
@@ -67,7 +69,7 @@ class MinimaxAI:
         if game.winner is None:
             return 0
 
-        base = 10000
+        base = self.WIN_SCORE
         if game.winner == self.player_id:
             return base - ply
         return -base + ply
@@ -148,6 +150,21 @@ class MinimaxAI:
         scored_actions.sort(key=lambda item: item[0], reverse=maximizing)
         return [action for _, action in scored_actions]
 
+    def _score_to_tt(self, score, ply):
+        """Gewinn/Verlust relativ zum Knoten speichern statt zur Wurzel."""
+        if score >= self.WIN_THRESHOLD:
+            return score + ply
+        if score <= -self.WIN_THRESHOLD:
+            return score - ply
+        return score
+
+    def _score_from_tt(self, score, ply):
+        if score >= self.WIN_THRESHOLD:
+            return score - ply
+        if score <= -self.WIN_THRESHOLD:
+            return score + ply
+        return score
+
     def _minimax(self, game, depth, alpha, beta, ply, deadline=None):
         if deadline is not None and time.perf_counter() >= deadline:
             raise TimeoutError("Minimax time limit reached")
@@ -173,7 +190,7 @@ class MinimaxAI:
             if ply > 0 and tt_entry["depth"] >= depth:
                 self.cache_hits += 1
                 flag = tt_entry["flag"]
-                score = tt_entry["score"]
+                score = self._score_from_tt(tt_entry["score"], ply)
                 if flag == self.FLAG_EXACT:
                     legal = game.legal_actions()
                     if tt_action not in legal:
@@ -258,7 +275,7 @@ class MinimaxAI:
 
         self.transposition_table[key] = {
             "depth": depth,
-            "score": best_score,
+            "score": self._score_to_tt(best_score, ply),
             "flag": flag,
             "action": action_to_store,
         }
