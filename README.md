@@ -1,55 +1,53 @@
-Quarto ist ein strategisches Brettspiel für 2 Personen, das 1991 vom Schweizer Mathematiker Blaise Müller entwickelt wurde. Es ist einfach zu lernen, aber sehr taktisch.
+# quartoSearch
 
-🎯 Ziel des Spiels
-Gewonnen hat, wer es schafft, vier Spielsteine in einer Reihe zu platzieren –
-horizontal, vertikal oder diagonal – die mindestens ein gemeinsames Merkmal haben.
+Quarto im Terminal: du spielst gegen eine KI, die per Minimax-Suche spielt.
 
-Wichtig:
-Die vier Steine müssen nicht identisch sein. Sie müssen nur eine Eigenschaft gemeinsam haben.
+**Quarto in Kürze:** 4×4-Brett, 16 Figuren mit je 4 Merkmalen (Farbe, Form, Größe, Füllung).
+Du setzt nie deine eigene Figur – der Gegner wählt sie für dich aus. Wer vier Figuren
+mit einem gemeinsamen Merkmal in eine Reihe, Spalte oder Diagonale bringt, gewinnt.
 
-🧩 Das Spielmaterial
-Ein 4×4-Spielbrett (16 Felder)
+## Starten
 
-16 einzigartige Holzfiguren
+Benötigt nur Python 3 (keine Abhängigkeiten):
 
-Jede Figur hat 4 Eigenschaften, jeweils in zwei Ausprägungen:
+```sh
+python3 main.py
+```
 
-Größe → groß oder klein
+Danach wählst du, wer beginnt (`du` / `ki`). Figuren gibst du per Index (`0`–`15`),
+Felder als `zeile spalte` (z.B. `1 2`). Farben ausschalten: `NO_COLOR=1 python3 main.py`.
 
-Farbe → hell oder dunkel
+## Dateien
 
-Form → rund oder eckig
+| Datei | Inhalt |
+|---|---|
+| `main.py` | Spielschleife und Eingabe |
+| `Game.py` | Spielzustand, Züge (geben/setzen) mit make/undo |
+| `Board.py` | Brett, Quarto-Prüfung, Symmetrie-Schlüssel |
+| `Piece.py` | Figur mit 4 Merkmalen |
+| `AI.py` | Minimax-KI |
 
-Füllung → hohl oder voll
+## Algorithmus
 
-Jede Figur unterscheidet sich in mindestens einem Merkmal von allen anderen.
+Jeder Zug besteht aus zwei Halbzügen: Figur **geben** und Figur **setzen**.
+Die KI nutzt Minimax mit Alpha-Beta, iterativer Vertiefung und einer
+Transpositionstabelle (Brett symmetrie-reduziert).
 
-🔄 Spielablauf (der besondere Twist!)
-Quarto hat eine ungewöhnliche Regel:
+```text
+choose_action(state):
+    for depth = 1 .. max_depth:          # iterative Vertiefung bis Zeitlimit
+        best = minimax(state, depth, -inf, +inf)
+    return best
 
-👉 Du suchst nicht die Figur aus, die du selbst setzt.
-👉 Dein Gegner wählt die Figur, die du platzieren musst.
-
-Ablauf:
-
-Spieler A wählt eine Figur für Spieler B.
-
-Spieler B setzt diese Figur auf ein freies Feld.
-
-Spieler B wählt nun eine Figur für Spieler A.
-
-Das geht abwechselnd weiter.
-
-🏆 Wann ruft man „Quarto“?
-Sobald ein Spieler vier Figuren in einer Reihe platziert hat, die mindestens ein gemeinsames Merkmal teilen, ruft er „Quarto!“ und gewinnt.
-
-Beispiel:
-
-Vier große Figuren in einer Reihe
-oder
-
-Vier dunkle Figuren
-oder
-
-Vier hohle Figuren
-usw.
+minimax(state, depth, alpha, beta):
+    if state ist Ende:  return +Sieg / -Niederlage / 0 (früher Sieg = besser)
+    if depth == 0:      return bewerte(state)
+    if Tabelle kennt state:  nutze Wert/Schranke
+    for zug in sortierte Züge (Gewinnzüge zuerst):
+        wert = minimax(state + zug, depth - 1, alpha, beta)
+        max-Spieler: alpha = max(alpha, wert)
+        min-Spieler: beta  = min(beta, wert)
+        if alpha >= beta: break           # Alpha-Beta-Schnitt
+    speichere Ergebnis in Tabelle
+    return bester Wert
+```
