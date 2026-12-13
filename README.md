@@ -1,55 +1,55 @@
-Quarto ist ein strategisches Brettspiel für 2 Personen, das 1991 vom Schweizer Mathematiker Blaise Müller entwickelt wurde. Es ist einfach zu lernen, aber sehr taktisch.
+# quartoSearch
 
-🎯 Ziel des Spiels
-Gewonnen hat, wer es schafft, vier Spielsteine in einer Reihe zu platzieren –
-horizontal, vertikal oder diagonal – die mindestens ein gemeinsames Merkmal haben.
+Quarto in the terminal: you play against an AI that uses minimax search.
 
-Wichtig:
-Die vier Steine müssen nicht identisch sein. Sie müssen nur eine Eigenschaft gemeinsam haben.
+**Quarto in brief:** a 4×4 board and 16 pieces, each with 4 attributes (colour, shape, size, fill).
+You never pick the piece you place – your opponent chooses it for you. Whoever completes a row,
+column or diagonal of four pieces that share at least one attribute wins.
 
-🧩 Das Spielmaterial
-Ein 4×4-Spielbrett (16 Felder)
+## Running
 
-16 einzigartige Holzfiguren
+Needs only Python 3 (no dependencies):
 
-Jede Figur hat 4 Eigenschaften, jeweils in zwei Ausprägungen:
+```sh
+python3 main.py
+```
 
-Größe → groß oder klein
+Then choose who starts (`du` = you / `ki` = AI). Give pieces by index (`0`–`15`)
+and place them as `row column` (e.g. `1 2`). To turn off colours: `NO_COLOR=1 python3 main.py`.
 
-Farbe → hell oder dunkel
+The game's text is in German.
 
-Form → rund oder eckig
+## Files
 
-Füllung → hohl oder voll
+| File | Contents |
+|---|---|
+| `main.py` | Game loop and input |
+| `Game.py` | Game state, moves (give/place) with make/undo |
+| `Board.py` | Board, Quarto check, symmetry key |
+| `Piece.py` | Piece with 4 attributes |
+| `AI.py` | Minimax AI |
 
-Jede Figur unterscheidet sich in mindestens einem Merkmal von allen anderen.
+## Algorithm
 
-🔄 Spielablauf (der besondere Twist!)
-Quarto hat eine ungewöhnliche Regel:
+Each turn has two half-moves: **give** a piece and **place** a piece.
+The AI uses minimax with alpha-beta pruning, iterative deepening and a
+transposition table (board reduced by symmetry).
 
-👉 Du suchst nicht die Figur aus, die du selbst setzt.
-👉 Dein Gegner wählt die Figur, die du platzieren musst.
+```text
+choose_action(state):
+    for depth = 1 .. max_depth:          # iterative deepening until time limit
+        best = minimax(state, depth, -inf, +inf)
+    return best
 
-Ablauf:
-
-Spieler A wählt eine Figur für Spieler B.
-
-Spieler B setzt diese Figur auf ein freies Feld.
-
-Spieler B wählt nun eine Figur für Spieler A.
-
-Das geht abwechselnd weiter.
-
-🏆 Wann ruft man „Quarto“?
-Sobald ein Spieler vier Figuren in einer Reihe platziert hat, die mindestens ein gemeinsames Merkmal teilen, ruft er „Quarto!“ und gewinnt.
-
-Beispiel:
-
-Vier große Figuren in einer Reihe
-oder
-
-Vier dunkle Figuren
-oder
-
-Vier hohle Figuren
-usw.
+minimax(state, depth, alpha, beta):
+    if state is over:   return +win / -loss / 0 (earlier win = better)
+    if depth == 0:      return evaluate(state)
+    if table knows state:  use stored value/bound
+    for move in ordered moves (winning moves first):
+        value = minimax(state + move, depth - 1, alpha, beta)
+        max player: alpha = max(alpha, value)
+        min player: beta  = min(beta, value)
+        if alpha >= beta: break           # alpha-beta cutoff
+    store result in table
+    return best value
+```
