@@ -169,7 +169,8 @@ class MinimaxAI:
         tt_action = None
         if tt_entry is not None:
             tt_action = tt_entry.get("action")
-            if tt_entry["depth"] >= depth:
+            # Kein TT-Cutoff an der Wurzel, sonst fehlt der Zug (action=None).
+            if ply > 0 and tt_entry["depth"] >= depth:
                 self.cache_hits += 1
                 flag = tt_entry["flag"]
                 score = tt_entry["score"]
