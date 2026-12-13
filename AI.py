@@ -22,6 +22,8 @@ class MinimaxAI:
         self.nodes_evaluated = 0
         self.cache_hits = 0
         self.last_completed_depth = 0
+        self._root_first = None
+        self._root_best = None
 
     def choose_action(self, game, time_limit_s=None):
         """Waehlt den besten Zug per Minimax + Alpha-Beta + Hashtable."""
@@ -38,6 +40,8 @@ class MinimaxAI:
         )
 
         for depth in range(1, self.max_depth + 1):
+            self._root_first = best_action
+            self._root_best = None
             try:
                 score, action = self._minimax(
                     game,
@@ -48,6 +52,9 @@ class MinimaxAI:
                     deadline=deadline,
                 )
             except TimeoutError:
+                # Teilergebnis nutzen: der alte beste Zug wurde zuerst gesucht.
+                if self._root_best is not None:
+                    best_action = self._root_best
                 break
 
             if action is not None:
@@ -215,6 +222,10 @@ class MinimaxAI:
             legal_actions.remove(tt_action)
             legal_actions.insert(0, tt_action)
 
+        if ply == 0 and self._root_first in legal_actions:
+            legal_actions.remove(self._root_first)
+            legal_actions.insert(0, self._root_first)
+
         if maximizing:
             best_score = float("-inf")
             best_actions = []
@@ -231,6 +242,8 @@ class MinimaxAI:
                 if child_score > best_score:
                     best_score = child_score
                     best_actions = [action]
+                    if ply == 0:
+                        self._root_best = action
                 elif child_score == best_score:
                     best_actions.append(action)
 
