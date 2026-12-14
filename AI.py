@@ -8,6 +8,8 @@ class MinimaxAI:
     FLAG_EXACT = "EXACT"
     FLAG_LOWER = "LOWER"
     FLAG_UPPER = "UPPER"
+    WIN_SCORE = 10000
+    WIN_THRESHOLD = WIN_SCORE - 100
 
     def __init__(self, player_id, max_depth=7):
         """
@@ -20,6 +22,8 @@ class MinimaxAI:
         self.nodes_evaluated = 0
         self.cache_hits = 0
         self.last_completed_depth = 0
+        self._root_first = None
+        self._root_best = None
 
     def choose_action(self, game, time_limit_s=None):
         """Waehlt den besten Zug per Minimax + Alpha-Beta + Hashtable."""
@@ -36,6 +40,8 @@ class MinimaxAI:
         )
 
         for depth in range(1, self.max_depth + 1):
+            self._root_first = best_action
+            self._root_best = None
             try:
                 score, action = self._minimax(
                     game,
@@ -46,6 +52,9 @@ class MinimaxAI:
                     deadline=deadline,
                 )
             except TimeoutError:
+                # Teilergebnis nutzen: der alte beste Zug wurde zuerst gesucht.
+                if self._root_best is not None:
+                    best_action = self._root_best
                 break
 
             if action is not None:
@@ -67,7 +76,7 @@ class MinimaxAI:
         if game.winner is None:
             return 0
 
-        base = 10000
+        base = self.WIN_SCORE
         if game.winner == self.player_id:
             return base - ply
         return -base + ply
@@ -148,6 +157,21 @@ class MinimaxAI:
         scored_actions.sort(key=lambda item: item[0], reverse=maximizing)
         return [action for _, action in scored_actions]
 
+    def _score_to_tt(self, score, ply):
+        """Gewinn/Verlust relativ zum Knoten speichern statt zur Wurzel."""
+        if score >= self.WIN_THRESHOLD:
+            return score + ply
+        if score <= -self.WIN_THRESHOLD:
+            return score - ply
+        return score
+
+    def _score_from_tt(self, score, ply):
+        if score >= self.WIN_THRESHOLD:
+            return score - ply
+        if score <= -self.WIN_THRESHOLD:
+            return score + ply
+        return score
+
     def _minimax(self, game, depth, alpha, beta, ply, deadline=None):
         if deadline is not None and time.perf_counter() >= deadline:
             raise TimeoutError("Minimax time limit reached")
@@ -169,10 +193,11 @@ class MinimaxAI:
         tt_action = None
         if tt_entry is not None:
             tt_action = tt_entry.get("action")
-            if tt_entry["depth"] >= depth:
+            # Kein TT-Cutoff an der Wurzel, sonst fehlt der Zug (action=None).
+            if ply > 0 and tt_entry["depth"] >= depth:
                 self.cache_hits += 1
                 flag = tt_entry["flag"]
-                score = tt_entry["score"]
+                score = self._score_from_tt(tt_entry["score"], ply)
                 if flag == self.FLAG_EXACT:
                     legal = game.legal_actions()
                     if tt_action not in legal:
@@ -197,6 +222,10 @@ class MinimaxAI:
             legal_actions.remove(tt_action)
             legal_actions.insert(0, tt_action)
 
+        if ply == 0 and self._root_first in legal_actions:
+            legal_actions.remove(self._root_first)
+            legal_actions.insert(0, self._root_first)
+
         if maximizing:
             best_score = float("-inf")
             best_actions = []
@@ -213,6 +242,8 @@ class MinimaxAI:
                 if child_score > best_score:
                     best_score = child_score
                     best_actions = [action]
+                    if ply == 0:
+                        self._root_best = action
                 elif child_score == best_score:
                     best_actions.append(action)
 
@@ -257,7 +288,7 @@ class MinimaxAI:
 
         self.transposition_table[key] = {
             "depth": depth,
-            "score": best_score,
+            "score": self._score_to_tt(best_score, ply),
             "flag": flag,
             "action": action_to_store,
         }
